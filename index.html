@@ -227,6 +227,41 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:700px){.actions{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.actions>*{grid-column:span 2;justify-content:center}.actions #costToggle,.actions #docsBtn{grid-column:span 3;grid-row:2}.actions #download{grid-row:1;grid-column:5/7}.actions .dl span{display:inline}.actions #modelBtn,.actions #layerBtn{padding:6px 3px}}
 @media(max-width:490px){.actions .dl span{display:none}#modelBtn svg,#layerBtn svg{width:16px}}
 @media(max-width:390px){#modelBtn svg,#layerBtn svg{display:none}#modelTitle{font-size:17px!important}}
+#buildBar,.buildSummary,.buildButtons,.layerRow,.layerRow label,#markCurrent{display:flex;align-items:center}
+#buildBar{justify-content:space-between;gap:14px;padding:13px 17px;border-radius:10px;background:#e6ede7;margin:0 0 18px}
+.costView #buildBar,#markCurrent[hidden]{display:none}
+.buildSummary{flex:1;gap:18px}
+.buildSummary strong{font:normal 21px Georgia;white-space:nowrap}
+.buildSummary span,#doneCount{font-size:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#doneMeter{width:100%;min-width:50px;max-width:400px;flex:1;appearance:none;border:0;border-radius:8px;overflow:hidden;height:8px;background:#c9d6cd;accent-color:#286149}
+#doneMeter::-webkit-progress-bar{background:#c9d6cd}
+#doneMeter::-webkit-progress-value{background:#286149;border-radius:8px}
+#doneMeter::-moz-progress-bar{background:#286149}
+#saveNote{font-size:13px;color:#425b51}
+#saveNote.warn,#clearBuild{color:#943619}
+#buildBar button{min-height:37px;padding:6px 12px;font-size:13px;border-color:#aec1b4}
+#resumeBuild,#downloadBuild{background:#234c41;color:white;border:0}
+#resumeBuild:hover,#downloadBuild:hover{background:#316654}
+.layerRow{flex-shrink:0;align-items:stretch}
+.layerRow button{min-width:0;flex:1;padding-left:4px;grid-template-columns:37px auto 39px}
+.layerRow label{padding:0 11px 0 14px;cursor:pointer;border-bottom:1px solid #ecebe3}
+.layerRow input,#markCurrent input{width:19px;height:19px;accent-color:#1b6149;cursor:pointer;margin:0;flex:none}
+.layerRow button.finished strong{color:#246448}
+.layerRow:has(:checked){background:#eef4ed}
+.layerRow:has([aria-current=true]){background:#e1ece6;box-shadow:inset 4px 0 var(--green)}
+.layerRow button[aria-current=true]{box-shadow:none}
+#markCurrent{gap:9px;min-height:42px;width:fit-content;cursor:pointer;font-size:15px;font-weight:600;margin-top:8px}
+#markCurrent:has(:checked){color:#206247}
+#buildDialog{width:min(540px,94vw)}
+#buildDialog .backupBody{padding:18px 24px 24px}
+#buildDialog p{font-size:15px}
+#backupStatus:empty{display:none}
+#backupStatus{color:#833419}
+.buildButtons{gap:8px;flex-wrap:wrap;margin:18px 0 0}
+#clearBuild{border:0;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:1100px){#saveNote{display:none}#saveNote.warn{display:block}.buildSummary{gap:10px}}
+@media(max-width:850px){#buildBar{flex-wrap:wrap;padding:10px 12px;gap:9px;margin-bottom:12px}.buildSummary{flex:1 0 100%;flex-wrap:wrap}.buildSummary strong{font-size:18px}#saveNote{display:block;margin-right:auto}#doneCount{font-size:13px}}
+@media(max-width:620px){#saveNote{font-size:12px;flex:1 0 100%}#buildBar button{flex:1;padding:5px;font-size:12px}#buildBar{gap:6px}.buildSummary{gap:7px}.buildSummary strong{font-size:16px}#doneCount{font-size:12px}#doneMeter{min-width:28px}.buildButtons button{flex:1 0 40%}#buildDialog .backupBody{padding:16px}}
 </style>
 <main>
 <header>
@@ -234,6 +269,20 @@ body:has(dialog[open]){overflow:hidden}
 <div class="actions"><button id="modelBtn" aria-haspopup="dialog" aria-controls="modelDialog"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.6" aria-hidden="true"><path d="M12 2 2 7.5v10L12 23l10-5.5v-10zM2 7.5 12 13l10-5.5M12 13v10"/></svg>Model 3D</button><button id="layerBtn" aria-haspopup="dialog" aria-controls="modelDialog"><svg width="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Warstwy 3D</button><button id="costToggle" aria-controls="budget" aria-expanded="false"><svg width="17" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="1" width="16" height="20" rx="2"/><path d="M5 5h10v3H5zM5 12h2m2 0h2m2 0h2M5 16h2m2 0h2m2 0h2"/></svg><span>Kalkulator kosztów</span></button><button id="docsBtn" aria-haspopup="dialog" aria-controls="docs"><svg width="17" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 1h9l5 5v15H3zM12 1v6h5M6 11h8m-8 4h8"/></svg>Dokumenty PDF <span id="docsNum">5</span></button>
 <a id="download" class="dl" download="Murowanie-film.mp4" aria-label="Pobierz film MP4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Pobierz</span> MP4</a></div>
 </header>
+<section id="buildBar" aria-label="Postęp budowy">
+ <div class="buildSummary"><strong>Postęp budowy</strong><progress id="doneMeter" value="0" max="58" aria-label="Wymurowane warstwy"></progress><span id="doneCount" role="status"></span></div>
+ <small id="saveNote"></small>
+ <button id="resumeBuild"></button>
+ <button id="manageBuild" aria-haspopup="dialog" aria-controls="buildDialog">Kopia postępu</button>
+</section>
+<dialog id="buildDialog" aria-labelledby="backupTitle">
+ <div class="docHead"><h2 id="backupTitle">Postęp budowy</h2><button id="closeBuild" aria-label="Zamknij okno postępu" autofocus>×</button></div>
+ <div class="backupBody"><strong id="backupCount"></strong>
+ <p id="storageNote"></p>
+ <p>Na drugim urządzeniu otwórz tę stronę, wybierz „Kopia postępu” i wczytaj plik JSON. Zapis prezentacji z wyceną nie zawiera Twoich zaznaczeń.</p>
+ <div class="buildButtons"><button id="downloadBuild">Pobierz kopię</button><button id="uploadBuild">Wczytaj kopię</button><button id="clearBuild">Wyzeruj</button></div>
+ <input id="buildFile" type="file" accept=".json,application/json" hidden><p id="backupStatus" role="status"></p></div>
+</dialog>
 <section id="budget" hidden aria-labelledby="calcTitle"></section>
 <div class="grid" id="watch">
 <section>
@@ -248,6 +297,7 @@ body:has(dialog[open]){overflow:hidden}
 </div>
 <select id="mobile" aria-label="Przejdź do warstwy"></select>
 <div class="info"><span id="code"></span><h2></h2></div>
+<label id="markCurrent" hidden><input type="checkbox" id="currentCheck"><span id="currentText"></span></label>
 <p id="spec"></p><p id="tip"></p>
 <button id="inspectLayer" hidden aria-haspopup="dialog" aria-controls="modelDialog"></button>
 <a id="atlasLink" hidden target="_blank" rel="noopener"></a>
@@ -342,6 +392,7 @@ function update(i){
  pos=i;const b=buttons[i],c=chapters[i];b.setAttribute('aria-current',true)
  const r=b.getBoundingClientRect(),R=list.getBoundingClientRect()
  if((r.top<R.top||r.bottom>R.bottom)&&(!list.matches(':hover')||v.paused))list.scrollTop+=r.top-R.top-R.height*.4
+ currentMark()
  $('#prev').disabled=!i;$('#next').disabled=i===chapters.length-1
  $('#mobile').selectedIndex=i
  $('#code').textContent=c.code;$('#watch h2').textContent=c.name
@@ -392,11 +443,144 @@ $('#full').onclick=async()=>{
 document.addEventListener('fullscreenchange',()=>{v.controls=!!document.fullscreenElement})
 v.addEventListener('webkitendfullscreen',()=>v.controls=false)
 document.addEventListener('keydown',e=>{
- if(viewer.open||$('#docs').open||!$('#budget').hidden||e.target!==document.body||e.ctrlKey||e.altKey||e.metaKey)return
+ if(viewer.open||$('#buildDialog').open||$('#docs').open||!$('#budget').hidden||e.target!==document.body||e.ctrlKey||e.altKey||e.metaKey)return
  if(e.key===' '){e.preventDefault();$('#play').click()}
  if(e.key==='ArrowLeft')jump(pos-1)
  if(e.key==='ArrowRight')jump(pos+1)
 })
+// The film and the standalone 3D page use the same local record.
+// An embedded 3D view delegates persistence to the presentation, including file:// exports.
+function buildProgress(codes,onChange) {
+ const key='palenisko.grill.murowanie.v1',schema='palenisko-grill-58-v1'
+ const known=new Set(codes)
+ let done=new Set(),persistent=true
+ function validate(value){
+  if(value?.project!==schema||!Array.isArray(value.layers)||value.layers.length>codes.length||
+   new Set(value.layers).size!==value.layers.length||!value.layers.every(c=>known.has(c)))throw Error('Nieprawidłowa kopia')
+  return value.layers
+ }
+ function snapshot(){return {project:schema,layers:codes.filter(c=>done.has(c))}}
+ function read(){
+  const raw=localStorage.getItem(key)
+  return raw===null?[]:validate(JSON.parse(raw))
+ }
+ function refresh(){
+  try{done=new Set(read())}catch{persistent=false}
+  onChange(done,persistent)
+ }
+ function replace(value){
+  done=new Set(validate(value))
+  try{localStorage.setItem(key,JSON.stringify(snapshot()));persistent=true}catch{persistent=false}
+  onChange(done,persistent)
+ }
+ function set(code,checked){
+  if(!known.has(code)||typeof checked!=='boolean')return
+  if(persistent){
+   try{done=new Set(read())}catch{persistent=false}
+  }
+  if(checked)done.add(code)
+  else done.delete(code)
+  replace(snapshot())
+ }
+ function start(){
+  refresh()
+  window.addEventListener('storage',e=>{if(persistent&&(e.key===key||e.key===null))refresh()})
+  window.addEventListener('pageshow',e=>{if(e.persisted&&persistent)refresh()})
+ }
+ return {start,set,snapshot,validate,replace}
+}
+
+const layers=chapters.filter(c=>c.items),codes=layers.map(c=>c.code)
+const checkboxes=new Map()
+let marked=new Set(),stored=false
+const log=buildProgress(codes,renderProgress)
+function currentMark(){
+ const chapter=chapters[pos]
+ $('#markCurrent').hidden=!chapter?.items
+ if(!chapter?.items)return
+ const checked=marked.has(chapter.code)
+ $('#currentCheck').checked=checked
+ $('#currentText').textContent=checked?chapter.code+' · Wymurowano':'Oznacz '+chapter.code+' jako wymurowaną'
+}
+function sendProgress(){
+ if(layerFrame.hasAttribute('src'))layerFrame.contentWindow.postMessage({type:'progress-state',layers:[...marked],stored},location.protocol==='file:'?'*':location.origin)
+}
+function renderProgress(done,persistent){
+ marked=done;stored=persistent
+ const total=codes.length,count=done.size
+ $('#doneCount').textContent=count+' z '+total+' warstw · '+Math.round(count/total*100)+'%'
+ $('#doneMeter').max=total;$('#doneMeter').value=count
+ $('#saveNote').textContent=persistent?'Zapis w tej przeglądarce':'Brak zapisu · pobierz kopię'
+ $('#saveNote').classList.toggle('warn',!persistent)
+ $('#storageNote').textContent=persistent?
+ 'Zaznaczenia zapisują się automatycznie w tej przeglądarce. Wyczyszczenie danych strony usuwa postęp. Pobierz kopię przed zmianą urządzenia.':
+ 'Przeglądarka blokuje zapis. Pobierz kopię przed zamknięciem strony lub jej odświeżeniem.'
+ const next=codes.find(c=>!done.has(c))
+ $('#resumeBuild').disabled=!next
+ $('#resumeBuild').textContent=next?(count?'Kontynuuj od '+next:'Zacznij od '+next):'Wszystkie warstwy gotowe'
+ $('#clearBuild').disabled=!count
+ $('#backupCount').textContent=count+' z '+total+' warstw'
+ chapters.forEach((c,j)=>{
+  if(!c.items)return
+  const checked=done.has(c.code)
+  checkboxes.get(c.code).checked=checked
+  buttons[j].classList.toggle('finished',checked)
+  $('#mobile').options[j].text=(checked?'✓ ':'')+c.code+' · '+c.name
+ })
+ currentMark()
+ sendProgress()
+}
+chapters.forEach((c,j)=>{
+ if(!c.items)return
+ const b=buttons[j],row=document.createElement('div'),label=document.createElement('label'),check=document.createElement('input')
+ row.className='layerRow'
+ check.type='checkbox';check.dataset.layer=c.code
+ label.title='Wymurowano '+c.code
+ check.setAttribute('aria-label','Wymurowano '+c.code+' · '+c.name)
+ check.onchange=()=>log.set(c.code,check.checked)
+ checkboxes.set(c.code,check)
+ label.append(check);b.replaceWith(row);row.append(label,b)
+})
+$('#currentCheck').onchange=e=>log.set(chapters[pos].code,e.target.checked)
+$('#resumeBuild').onclick=()=>{
+ const next=chapters.findIndex(c=>c.items&&!marked.has(c.code))
+ if(next>=0){jump(next,true);v.scrollIntoView({block:'nearest'})}
+}
+const backup=$('#buildDialog'),backupMessage=$('#backupStatus')
+$('#manageBuild').onclick=()=>{v.pause();backupMessage.textContent='';backup.showModal()}
+$('#closeBuild').onclick=()=>backup.close()
+$('#downloadBuild').onclick=()=>{
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([JSON.stringify(log.snapshot(),null,2)],{type:'application/json'}))
+ link.download='Palenisko-postep-'+new Date().toISOString().slice(0,10)+'.json'
+ document.body.append(link);link.click();link.remove()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ backupMessage.textContent='Kopia zawiera tylko oznaczenia wymurowanych warstw.'
+}
+$('#uploadBuild').onclick=()=>$('#buildFile').click()
+$('#buildFile').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ try{
+  if(file.size>32768)throw Error()
+  const data=JSON.parse(await file.text()),num=log.validate(data).length
+  if(!confirm('Wczytać kopię ('+num+' z '+codes.length+' warstw)? Zastąpi ona obecne zaznaczenia ('+marked.size+').'))return
+  log.replace(data)
+  backupMessage.textContent='Wczytano kopię. '+$('#backupCount').textContent+'.'
+ }catch{backupMessage.textContent='Nieprawidłowa kopia. Wybierz plik JSON pobrany z tej strony. Zaznaczenia pozostały bez zmian.'}
+}
+$('#clearBuild').onclick=()=>{
+ if(!confirm('Usunąć wszystkie zaznaczenia wymurowanych warstw? Kosztorys pozostanie bez zmian.'))return
+ log.replace({...log.snapshot(),layers:[]})
+ backupMessage.textContent='Wyczyszczono zaznaczenia.'
+}
+window.addEventListener('message',e=>{
+ if(e.source!==layerFrame.contentWindow||!layerFrame.hasAttribute('src')||(location.protocol!=='file:'&&e.origin!==location.origin))return
+ if(e.data?.type==='layers-ready')sendProgress()
+ if(e.data?.type==='mark-layer'&&viewer.open&&!layerFrame.hidden)log.set(e.data.code,e.data.checked)
+})
+log.start()
+
 update(0)
 const encoded=''
 function decodeBlob(encoded,type){
