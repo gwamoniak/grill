@@ -262,6 +262,11 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-width:1100px){#saveNote{display:none}#saveNote.warn{display:block}.buildSummary{gap:10px}}
 @media(max-width:850px){#buildBar{flex-wrap:wrap;padding:10px 12px;gap:9px;margin-bottom:12px}.buildSummary{flex:1 0 100%;flex-wrap:wrap}.buildSummary strong{font-size:18px}#saveNote{display:block;margin-right:auto}#doneCount{font-size:13px}}
 @media(max-width:620px){#saveNote{font-size:12px;flex:1 0 100%}#buildBar button{flex:1;padding:5px;font-size:12px}#buildBar{gap:6px}.buildSummary{gap:7px}.buildSummary strong{font-size:16px}#doneCount{font-size:12px}#doneMeter{min-width:28px}.buildButtons button{flex:1 0 40%}#buildDialog .backupBody{padding:16px}}
+#syncBuild{background:#fffcf5;color:#843c20}
+#syncBuild[data-state="live"]{color:#16543d;background:#d1e8d8}
+@media(max-width:1220px){#saveNote:not(.warn){display:none}}
+@media(max-width:970px){#buildBar{flex-wrap:wrap;gap:8px}.buildSummary{flex-basis:100%}}
+@media(max-width:620px){#buildBar #resumeBuild{flex:1 0 100%}#buildBar #syncBuild,#buildBar #manageBuild{min-width:40%;padding-inline:3px}}
 </style>
 <main>
 <header>
@@ -273,13 +278,14 @@ body:has(dialog[open]){overflow:hidden}
  <div class="buildSummary"><strong>Postęp budowy</strong><progress id="doneMeter" value="0" max="58" aria-label="Wymurowane warstwy"></progress><span id="doneCount" role="status"></span></div>
  <small id="saveNote"></small>
  <button id="resumeBuild"></button>
+ <button id="syncBuild" hidden aria-haspopup="dialog">Połącz urządzenia</button>
  <button id="manageBuild" aria-haspopup="dialog" aria-controls="buildDialog">Kopia postępu</button>
 </section>
 <dialog id="buildDialog" aria-labelledby="backupTitle">
  <div class="docHead"><h2 id="backupTitle">Postęp budowy</h2><button id="closeBuild" aria-label="Zamknij okno postępu" autofocus>×</button></div>
  <div class="backupBody"><strong id="backupCount"></strong>
  <p id="storageNote"></p>
- <p>Na drugim urządzeniu otwórz tę stronę, wybierz „Kopia postępu” i wczytaj plik JSON. Zapis prezentacji z wyceną nie zawiera Twoich zaznaczeń.</p>
+ <p>Kopia JSON pozwala odtworzyć postęp bez połączenia urządzeń. Zapis prezentacji z wyceną nie zawiera Twoich zaznaczeń.</p>
  <div class="buildButtons"><button id="downloadBuild">Pobierz kopię</button><button id="uploadBuild">Wczytaj kopię</button><button id="clearBuild">Wyzeruj</button></div>
  <input id="buildFile" type="file" accept=".json,application/json" hidden><p id="backupStatus" role="status"></p></div>
 </dialog>
@@ -443,7 +449,7 @@ $('#full').onclick=async()=>{
 document.addEventListener('fullscreenchange',()=>{v.controls=!!document.fullscreenElement})
 v.addEventListener('webkitendfullscreen',()=>v.controls=false)
 document.addEventListener('keydown',e=>{
- if(viewer.open||$('#buildDialog').open||$('#docs').open||!$('#budget').hidden||e.target!==document.body||e.ctrlKey||e.altKey||e.metaKey)return
+ if(document.querySelector('#syncDialog[open]')||viewer.open||$('#buildDialog').open||$('#docs').open||!$('#budget').hidden||e.target!==document.body||e.ctrlKey||e.altKey||e.metaKey)return
  if(e.key===' '){e.preventDefault();$('#play').click()}
  if(e.key==='ArrowLeft')jump(pos-1)
  if(e.key==='ArrowRight')jump(pos+1)
@@ -453,7 +459,8 @@ document.addEventListener('keydown',e=>{
 function buildProgress(codes,onChange) {
  const key='palenisko.grill.murowanie.v1',schema='palenisko-grill-58-v1'
  const known=new Set(codes)
- let done=new Set(),persistent=true
+ let done=new Set(),persistent=true,times={},listener=null
+ const pairKey='palenisko.sync.v1'
  function validate(value){
   if(value?.project!==schema||!Array.isArray(value.layers)||value.layers.length>codes.length||
    new Set(value.layers).size!==value.layers.length||!value.layers.every(c=>known.has(c)))throw Error('Nieprawidłowa kopia')
@@ -462,16 +469,58 @@ function buildProgress(codes,onChange) {
  function snapshot(){return {project:schema,layers:codes.filter(c=>done.has(c))}}
  function read(){
   const raw=localStorage.getItem(key)
-  return raw===null?[]:validate(JSON.parse(raw))
+  const data=raw===null?{...snapshot(),layers:[]}:JSON.parse(raw)
+  const items=validate(data)
+  times={}
+  for(const code of codes){
+   const t=data.times?.[code]
+   if(Number.isSafeInteger(t)&&t>0)times[code]=t
+  }
+  return items
  }
  function refresh(){
   try{done=new Set(read())}catch{persistent=false}
+  notify()
+ }
+ function notify(){
   onChange(done,persistent)
+  listener?.()
+ }
+ function save(){
+  try{localStorage.setItem(key,JSON.stringify({...snapshot(),times}));persistent=true}catch{persistent=false}
+  notify()
  }
  function replace(value){
   done=new Set(validate(value))
-  try{localStorage.setItem(key,JSON.stringify(snapshot()));persistent=true}catch{persistent=false}
-  onChange(done,persistent)
+  for(const code of codes)times[code]=Math.max(Date.now(),(times[code]||0)+1)
+  save()
+ }
+ function wire(){
+  return codes.map(c=>[times[c]||0,done.has(c)])
+ }
+ function merge(data){
+  if(!Array.isArray(data)||data.length!==codes.length||data.some(x=>!Array.isArray(x)||x.length!==2||
+    !Number.isSafeInteger(x[0])||x[0]<0||x[0]>=8640000000000000||typeof x[1]!=='boolean'))throw Error('Nieznane dane')
+  if(persistent)done=new Set(read())
+  let changed=false
+  codes.forEach((code,j)=>{
+   const [stamp,checked]=data[j],local=times[code]||0
+   // Untouched records combine by union. Later edits include explicit unchecks.
+   if(stamp>local||(stamp===local&&checked&&!done.has(code))){
+    times[code]=stamp
+    if(checked)done.add(code)
+    else done.delete(code)
+    changed=true
+   }
+  })
+  if(changed)save()
+ }
+ function pair(info){
+  done=new Set(read())
+  times={}
+  localStorage.setItem(key,JSON.stringify(snapshot()))
+  localStorage.setItem(pairKey,JSON.stringify(info))
+  notify()
  }
  function set(code,checked){
   if(!known.has(code)||typeof checked!=='boolean')return
@@ -480,14 +529,49 @@ function buildProgress(codes,onChange) {
   }
   if(checked)done.add(code)
   else done.delete(code)
-  replace(snapshot())
+  times[code]=Math.max(Date.now(),(times[code]||0)+1)
+  save()
  }
  function start(){
   refresh()
   window.addEventListener('storage',e=>{if(persistent&&(e.key===key||e.key===null))refresh()})
   window.addEventListener('pageshow',e=>{if(e.persisted&&persistent)refresh()})
  }
- return {start,set,snapshot,validate,replace}
+ function sync(button){
+  if(!/^https?:$/.test(location.protocol)||window!==window.top)return
+  let invitation=null,loading=false,client,showWhenReady=false
+  function readInvitation(){
+   const hash=location.hash.match(/^#polacz=([a-f0-9]{64})$/)
+   if(!hash)return null
+   history.replaceState(null,'',location.pathname+location.search)
+   return hash[1]
+  }
+  invitation=readInvitation()
+  const api={pairKey,wire,merge,pair,watch:fn=>{listener=fn}}
+  function load(open){
+   if(client){if(open)client.show();return}
+   if(open)showWhenReady=true
+   if(loading)return
+   loading=true
+   const script=document.createElement('script')
+   script.src='sync.js'
+   script.onload=()=>{client=window.paleniskoSync(api,button,invitation);invitation=null;if(showWhenReady)client.show()}
+   script.onerror=()=>{loading=false;button.textContent='Ponów połączenie'}
+   document.head.append(script)
+  }
+  button.hidden=false
+  button.onclick=()=>load(true)
+  window.addEventListener('hashchange',()=>{
+   const code=readInvitation()
+   if(!code)return
+   if(client)client.invite(code)
+   else {invitation=code;load(true)}
+  })
+  window.addEventListener('storage',e=>{if(e.key===pairKey&&e.newValue&&!client)load(false)})
+  if(invitation)load(true)
+  else try{if(localStorage.getItem(pairKey))load(false)}catch{}
+ }
+ return {start,set,snapshot,validate,replace,sync}
 }
 
 const layers=chapters.filter(c=>c.items),codes=layers.map(c=>c.code)
@@ -513,7 +597,7 @@ function renderProgress(done,persistent){
  $('#saveNote').textContent=persistent?'Zapis w tej przeglądarce':'Brak zapisu · pobierz kopię'
  $('#saveNote').classList.toggle('warn',!persistent)
  $('#storageNote').textContent=persistent?
- 'Zaznaczenia zapisują się automatycznie w tej przeglądarce. Wyczyszczenie danych strony usuwa postęp. Pobierz kopię przed zmianą urządzenia.':
+ 'Zaznaczenia zapisują się automatycznie w tej przeglądarce. Wyczyszczenie danych strony usuwa postęp. Kopia zapasowa pozwala odtworzyć postęp.':
  'Przeglądarka blokuje zapis. Pobierz kopię przed zamknięciem strony lub jej odświeżeniem.'
  const next=codes.find(c=>!done.has(c))
  $('#resumeBuild').disabled=!next
@@ -564,13 +648,13 @@ $('#buildFile').onchange=async e=>{
  try{
   if(file.size>32768)throw Error()
   const data=JSON.parse(await file.text()),num=log.validate(data).length
-  if(!confirm('Wczytać kopię ('+num+' z '+codes.length+' warstw)? Zastąpi ona obecne zaznaczenia ('+marked.size+').'))return
+  if(!confirm('Wczytać kopię ('+num+' z '+codes.length+' warstw)? Zmiana obejmie również sparowane urządzenie. Zastąpi obecne zaznaczenia ('+marked.size+').'))return
   log.replace(data)
   backupMessage.textContent='Wczytano kopię. '+$('#backupCount').textContent+'.'
  }catch{backupMessage.textContent='Nieprawidłowa kopia. Wybierz plik JSON pobrany z tej strony. Zaznaczenia pozostały bez zmian.'}
 }
 $('#clearBuild').onclick=()=>{
- if(!confirm('Usunąć wszystkie zaznaczenia wymurowanych warstw? Kosztorys pozostanie bez zmian.'))return
+ if(!confirm('Usunąć wszystkie zaznaczenia wymurowanych warstw? Zmiana obejmie również sparowane urządzenie. Kosztorys pozostanie bez zmian.'))return
  log.replace({...log.snapshot(),layers:[]})
  backupMessage.textContent='Wyczyszczono zaznaczenia.'
 }
@@ -580,6 +664,7 @@ window.addEventListener('message',e=>{
  if(e.data?.type==='mark-layer'&&viewer.open&&!layerFrame.hidden)log.set(e.data.code,e.data.checked)
 })
 log.start()
+log.sync($('#syncBuild'))
 
 update(0)
 const encoded=''
